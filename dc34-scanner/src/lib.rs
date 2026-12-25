@@ -26,6 +26,10 @@ const CANCEL: char = '\u{2190}'; // ← Left = back
 /// [`state::Machine`] to the real hardware.
 #[cfg(feature = "board-baosec")]
 pub fn run_on_hardware() -> ! {
+    // Without a logger every `log::` call, camera errors included, is dropped.
+    log_server::init_wait().unwrap();
+    log::set_max_level(log::LevelFilter::Info);
+
     let xns = xous_names::XousNames::new().unwrap();
     let gfx = ux_api::service::gfx::Gfx::new(&xns).unwrap();
     let usb = usb_bao1x::UsbHid::new();
