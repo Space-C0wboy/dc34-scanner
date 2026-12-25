@@ -26,6 +26,10 @@ const CANCEL: char = '\u{2190}'; // ← Left = back
 /// [`state::Machine`] to the real hardware.
 #[cfg(feature = "board-baosec")]
 pub fn run_on_hardware() -> ! {
+    // Without a logger every `log::` call, camera errors included, is dropped.
+    log_server::init_wait().unwrap();
+    log::set_max_level(log::LevelFilter::Info);
+
     let xns = xous_names::XousNames::new().unwrap();
     let gfx = ux_api::service::gfx::Gfx::new(&xns).unwrap();
     let usb = usb_bao1x::UsbHid::new();
@@ -33,12 +37,12 @@ pub fn run_on_hardware() -> ! {
     let tt = ticktimer_server::Ticktimer::new().unwrap();
     log::info!("scanner up");
 
-    // Real USB connectivity is only known once we try to type (send_str's
-    // Err(UseBeforeInit) result), so it is not gated in the state machine.
+    // USB connectivity is only known once we try to type (see
+    // hid::type_payload), so it is not gated in the state machine.
     let mut m = state::Machine { state: state::State::Idle };
 
     loop {
-        ui::render(&gfx, &m.state);
+        let all_shown = ui::render(&gfx, &m.state);
 
         match &m.state {
             state::State::Idle => {
@@ -72,7 +76,16 @@ pub fn run_on_hardware() -> ! {
             state::State::Preview(_) => {
                 let k = ui::next_button(&kbd);
                 if k == FIRE || k == SELECT {
-                    m.step(state::Event::ConfirmButton);
+                    // Never type text the user couldn't read: skip the step if it
+                    // overflowed the screen. The machine itself refuses a
+                    // payload longer than PREVIEW_MAX.
+                    if all_shown {
+                        m.step(state::Event::ConfirmButton);
+                    }
+                    if matches!(m.state, state::State::Preview(_)) {
+                        ui::render_message(&gfx, "Too long to check, not sent\n\nleft=back");
+                        tt.sleep_ms(1500).ok();
+                    }
                 } else if k == CANCEL {
                     m.step(state::Event::CancelButton);
                 } else {
@@ -93,8 +106,9 @@ pub fn run_on_hardware() -> ! {
                         m.step(state::Event::TypingComplete);
                     }
                     Err(e) => {
-                        log::warn!("send_str failed, treating as USB not connected: {:?}", e);
+                        log::warn!("typing failed, treating as USB not connected: {:?}", e);
                         ui::render_message(&gfx, "USB not connected");
+                        tt.sleep_ms(1500).ok();
                         m.step(state::Event::UsbLost);
                     }
                 }
