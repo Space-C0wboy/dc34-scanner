@@ -36,9 +36,8 @@ impl Machine {
     ///
     /// Note: confirming a preview always advances to `Typing`. USB
     /// connectivity is not knowable ahead of time on this board, so it is
-    /// not gated here — the actual `send_str` result during `Typing` is the
-    /// sole source of truth, and a failure drives `Event::UsbLost` back to
-    /// `Idle`.
+    /// not gated here. The result of typing during `Typing` is the only check,
+    /// and a failure drives `Event::UsbLost` back to `Idle`.
     ///
     /// A payload longer than [`PREVIEW_MAX`] can't be shown in full, so
     /// confirming it is ignored and the machine stays in `Preview`.

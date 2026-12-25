@@ -37,8 +37,8 @@ pub fn run_on_hardware() -> ! {
     let tt = ticktimer_server::Ticktimer::new().unwrap();
     log::info!("scanner up");
 
-    // Real USB connectivity is only known once we try to type (send_str's
-    // Err(UseBeforeInit) result), so it is not gated in the state machine.
+    // USB connectivity is only known once we try to type (see
+    // hid::type_payload), so it is not gated in the state machine.
     let mut m = state::Machine { state: state::State::Idle };
 
     loop {
@@ -106,8 +106,9 @@ pub fn run_on_hardware() -> ! {
                         m.step(state::Event::TypingComplete);
                     }
                     Err(e) => {
-                        log::warn!("send_str failed, treating as USB not connected: {:?}", e);
+                        log::warn!("typing failed, treating as USB not connected: {:?}", e);
                         ui::render_message(&gfx, "USB not connected");
+                        tt.sleep_ms(1500).ok();
                         m.step(state::Event::UsbLost);
                     }
                 }

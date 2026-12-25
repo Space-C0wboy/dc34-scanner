@@ -12,9 +12,10 @@ use crate::keymap;
 /// preview screen), sets the autotype pacing, then sends the filtered
 /// string in one `send_str` call.
 ///
-/// A `send_str` `Err(UseBeforeInit)` means USB likely isn't connected to a
-/// host; that's surfaced as-is so the caller can report "USB not
-/// connected" and route back to Idle.
+/// Returns `Err` if `send_str` fails or reports fewer characters than it was
+/// given, so the caller can report "USB not connected" and route back to
+/// Idle. Current xous-core reports 0 with no host. The rev pinned in
+/// Cargo.toml reports the full count, so there a missing host goes unnoticed.
 pub fn type_payload(usb: &usb_bao1x::UsbHid, payload: &str) -> Result<(), xous::Error> {
     let filtered: String = payload.chars().filter(|c| keymap::is_typeable(*c)).collect();
 
@@ -25,6 +26,9 @@ pub fn type_payload(usb: &usb_bao1x::UsbHid, payload: &str) -> Result<(), xous::
     // own comment warns fast rates "cause repeated characters"). Keep 30ms.
     usb.set_autotype_delay_ms(30);
 
-    usb.send_str(&filtered)?;
+    // `filtered` is ASCII only, so its byte length is its character count.
+    if usb.send_str(&filtered)? < filtered.len() {
+        return Err(xous::Error::UseBeforeInit);
+    }
     Ok(())
 }
