@@ -25,6 +25,9 @@ The app is a small four-state loop:
    types the text into your focused window. Press **left** to cancel back to Idle.
    Text that doesn't fit on the preview screen (more than 120 characters, or about 110
    in practice) is not sent, because you can't check it first.
+   If no computer is connected, the badge shows `USB not connected`. This needs a
+   `usb-bao1x` that reports how much it typed (current `xous-core` does; the rev
+   pinned in `Cargo.toml` does not).
 
 Characters are sent as a US-QWERTY USB HID keyboard. Non-printable/non-ASCII characters
 are skipped so a stray emoji in a QR can't derail the rest of the payload.

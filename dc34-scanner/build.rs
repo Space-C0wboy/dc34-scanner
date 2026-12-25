@@ -1,6 +1,6 @@
 // build.rs - standalone equivalent of `cargo xtask install-toolkit`
 //
-// Runs automatically when this crate is built. It ensures that:
+// Runs automatically when this crate is built for riscv32imac-unknown-xous-elf. It ensures that:
 //   1. The custom riscv32imac-unknown-xous-elf sysroot (with version-matching) is present.
 //   2. The bare-metal riscv32imac-unknown-none-elf target is present (via rustup).
 //
@@ -42,8 +42,15 @@ const TOOLCHAIN_RELEASE_URL_RISCV32: &str = "https://api.github.com/repos/betrus
 // ---------------------------------------------------------------------------
 
 fn main() {
-    // Re-run only when this script itself changes, not on every source edit.
+    // Re-run only when this script or its switches change, not on every source edit.
     println!("cargo:rerun-if-changed=build.rs");
+    println!("cargo:rerun-if-env-changed=REINSTALL_TOOLKIT");
+    println!("cargo:rerun-if-env-changed=SKIP_TOOLKIT_INSTALL");
+
+    // Host builds (`cargo test`) must not touch the user's toolchain or need the network.
+    if std::env::var("TARGET").as_deref() != Ok(TARGET_TRIPLE_RISCV32) {
+        return;
+    }
 
     // Optional escape hatch: set SKIP_TOOLKIT_INSTALL=1 to bypass entirely.
     if std::env::var("SKIP_TOOLKIT_INSTALL").as_deref() == Ok("1") {
