@@ -1,6 +1,6 @@
 # Vault Reference Map — Hardware IPC Surface for dc34-scanner
 
-Reverse-engineered from two reference clones under `C:\Users\ksgra\dc43 badge\`:
+Reverse-engineered from two reference clones kept side by side:
 
 - `dc34-vault/` — the stock DC34 badge app (this is the **real, customized firmware**:
   it depends on `dc34-api`, has `genemenu.rs`/`tourmenu.rs`/`fido2.rs`/`bitmaps/`,
@@ -528,7 +528,7 @@ this exact rev. Note `dc34-vault/Cargo.toml` also has a **local override** secti
 (`[patch."https://github.com/betrusted-io/xous-core"]`, lines 104-115) that redirects
 several of these to `../xous-core` (the local clone) for day-to-day development —
 so in this checkout, the *actual* code compiled is whatever is in
-`C:\Users\ksgra\dc43 badge\xous-core`, not necessarily what's at that pinned rev on
+`../xous-core`, not necessarily what's at that pinned rev on
 GitHub. Worth `git -C xous-core log -1` / diffing against the rev before assuming
 parity, since it wasn't possible to check that here (no git commands were run per
 task constraints).
