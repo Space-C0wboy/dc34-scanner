@@ -42,8 +42,10 @@ const TOOLCHAIN_RELEASE_URL_RISCV32: &str = "https://api.github.com/repos/betrus
 // ---------------------------------------------------------------------------
 
 fn main() {
-    // Re-run only when this script itself changes, not on every source edit.
+    // Re-run only when this script or its switches change, not on every source edit.
     println!("cargo:rerun-if-changed=build.rs");
+    println!("cargo:rerun-if-env-changed=REINSTALL_TOOLKIT");
+    println!("cargo:rerun-if-env-changed=SKIP_TOOLKIT_INSTALL");
 
     // Host builds (`cargo test`) must not touch the user's toolchain or need the network.
     if std::env::var("TARGET").as_deref() != Ok(TARGET_TRIPLE_RISCV32) {
