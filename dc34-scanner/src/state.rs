@@ -39,6 +39,9 @@ impl Machine {
     /// not gated here — the actual `send_str` result during `Typing` is the
     /// sole source of truth, and a failure drives `Event::UsbLost` back to
     /// `Idle`.
+    ///
+    /// A payload longer than [`PREVIEW_MAX`] can't be shown in full, so
+    /// confirming it is ignored and the machine stays in `Preview`.
     pub fn step(&mut self, ev: Event) {
         let current = std::mem::replace(&mut self.state, State::Idle);
         self.state = match (current, ev) {
@@ -50,9 +53,9 @@ impl Machine {
             (State::Scanning, Event::CancelButton) => State::Idle,
             (State::Scanning, Event::ScanTimeout) => State::Idle,
 
-            (State::Preview(info), Event::ConfirmButton) => {
+            (State::Preview(info), Event::ConfirmButton) if info.char_count <= PREVIEW_MAX => {
                 // Typing carries the original decoded string, not the
-                // (possibly truncated) preview text.
+                // preview text (which shows newlines as `¶`).
                 State::Typing(info.raw.clone())
             }
             (State::Preview(_), Event::CancelButton) => State::Idle,
@@ -93,9 +96,9 @@ mod tests {
     }
     #[test]
     fn typing_carries_raw_not_preview() {
-        // A payload longer than PREVIEW_MAX must be typed in full, not the
-        // truncated preview text.
-        let long = "x".repeat(PREVIEW_MAX + 20);
+        // The payload is typed as decoded, not as the preview shows it. The
+        // longest payload that can be sent is PREVIEW_MAX characters.
+        let long = format!("a\n{}", "x".repeat(PREVIEW_MAX - 2));
         let mut x = m(); x.step(Event::ScanButton);
         x.step(Event::QrDecoded(long.clone()));
         x.step(Event::ConfirmButton);
@@ -103,6 +106,15 @@ mod tests {
             State::Typing(s) => assert_eq!(s, long),
             other => panic!("expected Typing, got {:?}", other),
         }
+    }
+    #[test]
+    fn confirm_is_ignored_when_preview_is_truncated() {
+        let mut x = m(); x.step(Event::ScanButton);
+        x.step(Event::QrDecoded("x".repeat(PREVIEW_MAX + 1)));
+        x.step(Event::ConfirmButton);
+        assert!(matches!(x.state, State::Preview(_)));
+        x.step(Event::CancelButton);
+        assert!(matches!(x.state, State::Idle));
     }
     #[test]
     fn cancel_from_preview_returns_idle() {

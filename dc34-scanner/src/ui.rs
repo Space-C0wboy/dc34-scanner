@@ -15,7 +15,10 @@ use crate::state::State;
 /// SCANNING gets a simple "Scanning…" screen even though in practice
 /// `Gfx::acquire_qr()` blocks the caller before `render` is called again
 /// for it.
-pub fn render(gfx: &Gfx, state: &State) {
+///
+/// Returns whether all of the text is on screen: the text view drops
+/// whatever doesn't fit without any mark.
+pub fn render(gfx: &Gfx, state: &State) -> bool {
     let screen = gfx.screen_size().unwrap_or(Point::new(128, 128));
     let bounds = Rectangle::new(Point::new(0, 0), screen);
 
@@ -25,23 +28,13 @@ pub fn render(gfx: &Gfx, state: &State) {
 
     match state {
         State::Idle => {
-            write!(tv, "Scan a QR - press any key").ok();
+            write!(tv, "Scan a QR - press any key\n\nthen middle/jog=send  left=back").ok();
         }
         State::Scanning => {
             write!(tv, "Scanning...").ok();
         }
         State::Preview(info) => {
-            write!(tv, "{}\n\n{} chars", info.preview, info.char_count).ok();
-            if info.untypeable_count > 0 {
-                write!(
-                    tv,
-                    "\n\n{} chars can't be typed\n\nmiddle/jog=send  left=back",
-                    info.untypeable_count
-                )
-                .ok();
-            } else {
-                write!(tv, "\n\nmiddle/jog=send  left=back").ok();
-            }
+            write!(tv, "{}", info.confirm_text()).ok();
         }
         State::Typing(_) => {
             write!(tv, "Typing...").ok();
@@ -51,8 +44,9 @@ pub fn render(gfx: &Gfx, state: &State) {
     gfx.clear().ok();
     // A transient draw failure should not crash the app; the next loop
     // iteration re-renders.
-    gfx.draw_textview(&mut tv).ok();
-    gfx.flush().ok();
+    let drawn = gfx.draw_textview(&mut tv).is_ok();
+    let flushed = gfx.flush().is_ok();
+    drawn && flushed && tv.overflow == Some(false)
 }
 
 /// Draw a single ad-hoc message screen (e.g. a transient "USB not

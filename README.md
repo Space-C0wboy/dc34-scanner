@@ -16,12 +16,15 @@ desktop app without retyping it.
 
 The app is a small four-state loop:
 
-1. **Idle** — shows `Scan a QR - press any key`. Tap any button to start.
+1. **Idle** — shows `Scan a QR - press any key` and the send/back buttons. Tap any button to start.
 2. **Scanning** — the camera comes on and looks for a QR code. Point it at one.
-3. **Preview** — the decoded text is shown on screen with a character count. Anything
-   that can't be typed (non-ASCII) is flagged and skipped.
+3. **Preview** — the first line shows the character count and how many times Enter will
+   be pressed. If anything can't be typed (non-ASCII), the next line shows how many
+   characters are skipped. The decoded text comes last, with each Enter shown as `¶`.
 4. **Typing** — press the **middle button** (or push the jog-dial in) and the badge
    types the text into your focused window. Press **left** to cancel back to Idle.
+   Text that doesn't fit on the preview screen (more than 120 characters, or about 110
+   in practice) is not sent, because you can't check it first.
 
 Characters are sent as a US-QWERTY USB HID keyboard. Non-printable/non-ASCII characters
 are skipped so a stray emoji in a QR can't derail the rest of the payload.

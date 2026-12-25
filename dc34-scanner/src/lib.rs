@@ -38,7 +38,7 @@ pub fn run_on_hardware() -> ! {
     let mut m = state::Machine { state: state::State::Idle };
 
     loop {
-        ui::render(&gfx, &m.state);
+        let all_shown = ui::render(&gfx, &m.state);
 
         match &m.state {
             state::State::Idle => {
@@ -72,7 +72,16 @@ pub fn run_on_hardware() -> ! {
             state::State::Preview(_) => {
                 let k = ui::next_button(&kbd);
                 if k == FIRE || k == SELECT {
-                    m.step(state::Event::ConfirmButton);
+                    // Never type text the user couldn't read: skip the step if it
+                    // overflowed the screen. The machine itself refuses a
+                    // payload longer than PREVIEW_MAX.
+                    if all_shown {
+                        m.step(state::Event::ConfirmButton);
+                    }
+                    if matches!(m.state, state::State::Preview(_)) {
+                        ui::render_message(&gfx, "Too long to check, not sent\n\nleft=back");
+                        tt.sleep_ms(1500).ok();
+                    }
                 } else if k == CANCEL {
                     m.step(state::Event::CancelButton);
                 } else {
